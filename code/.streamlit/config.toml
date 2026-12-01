@@ -1,0 +1,6 @@
+[server]
+# Listen on this computer only. Without this line Streamlit is also reachable from other devices on the same network.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false

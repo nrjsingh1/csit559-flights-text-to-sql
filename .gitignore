@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+code/data/flights.db
+code/data/raw/
+code/logs/
+*.tmp
+~$*
