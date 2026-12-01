@@ -1,0 +1,20 @@
+digraph { graph [fontname="Helvetica" fontsize=13 pad=0.3 dpi=130]; node [fontname="Helvetica" fontsize=12 shape=box style="rounded,filled" fillcolor="#f4f6f8" color="#5b6b7b" margin="0.18,0.1"]; edge [fontname="Helvetica" fontsize=11 color="#5b6b7b"]; rankdir=TB; newrank=true; compound=true
+ user [label="Browser\n(the user)\nhttp://localhost:8501" fillcolor="#e8f0fe"]
+ subgraph cluster_p1 { label="PROCESS 1: Streamlit (Python, localhost only)"; style="rounded,filled"; fillcolor="#fff8e6"; color="#c9a227"
+   app [label="app.py\nfrontend: page, chat, table, chart"]
+   agent [label="agent.py\ncontroller = \"agent code\"\nask() -> _ask() loop" fillcolor="#ffe9a8"]
+   know [label="knowledge.py\nnotes + examples"]
+   retr [label="retrieval.py\nRAG: embed + cosine"]
+   app -> agent [label=" ask(question, mode,\n think, history)"]
+   agent -> know; agent -> retr }
+ subgraph cluster_p2 { label="PROCESS 2: Ollama server (127.0.0.1:11434, uses the GPU)"; style="rounded,filled"; fillcolor="#eaf7ee"; color="#3a9a5b"
+   q [label="qwen3:4b\nlanguage model\nwrites SQL and the answer" fillcolor="#c8ecd3"]
+   n [label="nomic-embed-text\nembedding model\ntext -> 768 numbers (RAG only)" fillcolor="#c8ecd3"] }
+ db [label="data/flights.db\n13 tables, 1.5 GB\n(opened read-only)" shape=cylinder fillcolor="#e3e8ff"]
+ files [label="data/embeddings.json  (RAG cache)\nlogs/queries.jsonl  (one line per question)" shape=note fillcolor="#ffffff"]
+ user -> app [dir=both label=" websocket"]
+ agent -> q [label=" HTTP JSON: chat" ]
+ retr -> n [label=" HTTP JSON: embed"]
+ agent -> db [label=" SQL (read-only)"]
+ retr -> files [style=dashed]; agent -> files [style=dashed label=" log"]
+}

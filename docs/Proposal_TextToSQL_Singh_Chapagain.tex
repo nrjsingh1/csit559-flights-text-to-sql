@@ -1,0 +1,100 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[top=0.6in,bottom=0.6in,left=0.7in,right=0.7in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{4pt}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\setlist[itemize]{leftmargin=12pt,itemsep=0pt,topsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=14pt,itemsep=0pt,topsep=1pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.05}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Ask the Flight Data: A Local Text-to-SQL Agent for U.S. Airline Operations}\\[2pt]
+CSIT 559 Generative AI, Final Project Proposal \quad|\quad Neeraj Kumar Singh and Karuna Chapagain
+\end{center}
+
+\section{Team Information}
+\textbf{Neeraj Kumar Singh:} local deployment (Ollama, memory and latency measurements), the agent loop and tools (schema lookup, SQL execution, self-correction), the RAG index and the Streamlit chat page.
+\textbf{Karuna Chapagain:} dataset preparation (download, cleaning, loading into SQLite, table and column descriptions, glossary), the 40-question test set with reference SQL, and the evaluation script.
+\textbf{Both:} prompt design, error analysis, slides and presentation.
+
+\section{Proposed Application}
+Airline and airport analysts, and ordinary travelers, ask questions such as: \emph{Which airline had the most delays at Newark in December? Do older aircraft have more delays? Newark to Orlando in December: which airline is cheapest, most on time, and loses the fewest bags?} The answers are in public U.S. government data, but getting them means joining several large tables and writing SQL.
+
+We will build a chat agent that answers such questions in plain English. A small open-weight model runs on a laptop. It reads the schema, writes a SQL query, runs it on a local SQLite database, rewrites the query if it fails, and explains the result in one or two sentences. Text-to-SQL is interesting because the answer is either correct or not, so the system can be measured objectively, and because it tests what a small local model can do on a realistic database: joins over millions of rows, cryptic codes, tool use and error recovery. Local deployment matters in practice: companies often cannot send internal data to cloud AI services.
+
+\textbf{Data (real, public; year 2024).} Core tables (week 1):
+\begin{itemize}
+\item \textbf{flights} (BTS On-Time Performance; about 7 million rows: date, airline, tail number, route, scheduled and actual times, delay minutes and causes, cancellations); \textbf{airlines}, \textbf{airports}, \textbf{cancellation\_codes} (BTS lookups)
+\item \textbf{aircraft} (FAA aircraft register: tail number, year built; about 300,000 rows) and \textbf{aircraft\_models} (FAA reference file: manufacturer, model, seats)
+\item \textbf{route\_traffic} (BTS T-100 Segment: passengers, seats, load factor by route, airline and month); \textbf{weather} (NOAA daily weather at large airports); \textbf{holidays}
+\end{itemize}
+Extended tables (week 2, if on schedule), chosen for two kinds of users: \textbf{fares} (BTS DB1B ticket sample), \textbf{baggage} (BTS mishandled baggage and wheelchairs by airline and month) and \textbf{complaints} (DOT Air Travel Consumer Report) for travelers; \textbf{airline\_fuel} and \textbf{airline\_finance} (BTS Form 41) for business analysts. In total 9 core tables (14 with the extension).
+
+\textbf{Final demo:} a Streamlit chat page with two personas, a \emph{traveler} and an \emph{airline analyst}. Each answer shows the generated SQL, the result table, a short explanation and, where useful, a chart. We also show one failure and how self-correction responds.
+
+\section{Model Choice}
+\textbf{Qwen3-4B} (Alibaba Qwen, open weights, Apache 2.0; about 4 billion parameters; instruct version through Ollama). It is on the course list of suggested models, supports tool calling and JSON output (which the agent needs), is trained on a large amount of code (which helps SQL), and has a context window long enough for the retrieved schema and examples. If time allows, we compare it with \textbf{Llama 3.2 3B} or \textbf{Phi-4-mini-instruct} on the same questions.
+
+\section{Deployment Plan}
+\begin{itemize}
+\item \textbf{Device:} Apple MacBook, M4 Pro chip, 24 GB unified memory. No cloud service; no data leaves the machine.
+\item \textbf{Runtime and quantization:} Ollama local API; 4-bit quantization (Q4\_K\_M), model file about 2.5 GB.
+\item \textbf{Expected resources:} about 3 to 5 GB of memory while running; storage about 3 GB for the model and 1 to 2 GB for the SQLite database (with indexes on date, airline, airport and tail number).
+\item \textbf{Latency:} we measure tokens per second and seconds per question (including retries). If answers are too slow, we shorten the retrieved context or turn off the model's thinking mode.
+\end{itemize}
+
+\section{Adaptation Plan}
+No full fine-tuning. Three layers, each measured separately:
+\begin{enumerate}
+\item \textbf{Prompt engineering (baseline):} task rules (SQLite dialect, read-only SELECT, JSON output) and a few fixed question-to-SQL examples.
+\item \textbf{Retrieval-augmented generation (RAG):} the flights table alone has about 100 columns with cryptic names and codes, too much for a small model in one prompt. We write descriptions for each table and column, a glossary of terms and codes (for example, ``on-time'' means arriving less than 15 minutes late) and a bank of example question-to-SQL pairs. These are embedded with a local embedding model (nomic-embed-text through Ollama) and stored in ChromaDB. For each question, the agent retrieves only the relevant tables, columns, terms and examples.
+\item \textbf{Self-correction:} if a query fails or returns nothing, the error message goes back to the model, which rewrites the query (at most 3 attempts). Hard questions may be split into smaller queries.
+\end{enumerate}
+Optional if time allows: LoRA on a few hundred question-to-SQL pairs (MLX on the M4 Pro), compared with RAG.
+
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize, node distance=5mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt, fill=gray!8},
+  store/.style={draw, align=center, minimum height=8mm, inner sep=3pt, fill=blue!6},
+  ar/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (ui) {Streamlit chat\\(question)};
+\node[box, right=of ui] (ret) {Retriever};
+\node[store, below=of ret] (vec) {ChromaDB: table and column\\descriptions, glossary,\\example question-SQL pairs};
+\node[box, right=of ret] (llm) {Qwen3-4B (4-bit)\\via Ollama};
+\node[box, right=of llm] (exec) {SQL executor\\(read-only)};
+\node[store, below=of exec] (db) {SQLite: flights and\\9 to 14 tables (2024)};
+\node[box, right=of exec] (out) {Answer: SQL, table,\\explanation, chart};
+\draw[ar] (ui) -- (ret);
+\draw[ar] (vec) -- node[left] {context} (ret);
+\draw[ar] (ret) -- (llm);
+\draw[ar] (llm) -- node[below] {SQL} (exec);
+\draw[ar] (exec) -- (db);
+\draw[ar] (exec) -- node[below] {result} (out);
+\draw[ar, dashed] (exec.north) to[bend right=40] node[above] {error message: retry (max 3)} (llm.north);
+\node[draw, dotted, inner sep=4pt, fit=(ui)(vec)(db)(out), label={[font=\footnotesize\itshape]below:All components run locally on the M4 Pro laptop; no data leaves the machine}] {};
+\end{tikzpicture}
+\end{center}
+
+\section{Evaluation Plan}
+\textbf{Test set:} 40 questions with reference SQL and results checked by hand, 10 at each level: (1) one table, counts and filters; (2) aggregation and grouping; (3) joins across 2 to 3 tables; (4) hard: several steps or tables at different levels of detail (the traveler and analyst questions). The RAG example bank is kept separate from the test questions, so the agent never sees a test answer.
+
+\textbf{Metrics} (per level and overall): \emph{valid SQL rate} (the query runs), \emph{execution accuracy} (the result matches the reference; row order ignored unless asked, small rounding allowed), retries used, seconds per question, memory and tokens per second.
+
+\textbf{Comparisons:} the same 40 questions with (a) prompt only, (b) prompt + RAG, (c) prompt + RAG + self-correction; and, if time allows, (c) with a second model. \textbf{Qualitative:} representative outputs (a correct answer, a query fixed by self-correction, a failure) and errors grouped by type (wrong column, wrong join, missing filter, wrong definition, wrong level of detail), with a discussion of strengths and weaknesses.
+
+\textbf{Timeline.} Week 1 (Nov 4--10): deployment and baseline; core tables loaded. Week 2 (Nov 11--17): agent loop and RAG; test set and glossary; extended tables. Week 3 (Nov 18--24): Streamlit page; run the comparisons. Week 4 (Nov 25--30): second model if time, error analysis, slides, submission. Fallback: if data preparation runs late, we keep the 9 core tables.
+
+\end{document}

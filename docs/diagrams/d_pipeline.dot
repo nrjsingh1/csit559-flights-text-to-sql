@@ -1,0 +1,12 @@
+digraph { graph [fontname="Helvetica" fontsize=13 pad=0.3 dpi=130]; node [fontname="Helvetica" fontsize=12 shape=box style="rounded,filled" fillcolor="#f4f6f8" color="#5b6b7b" margin="0.18,0.1"]; edge [fontname="Helvetica" fontsize=11 color="#5b6b7b"]; rankdir=LR; nodesep=0.3; ranksep=0.55
+ b [label="BTS on-time files\n12 monthly zips" shape=note]
+ f [label="FAA registry\nOurAirports" shape=note]
+ x [label="BTS DB1B, T-100, baggage, fuel\nDOT finance API" shape=note]
+ p [label="DOT complaint PDFs" shape=note]
+ dl [label="dl_bts.sh" fillcolor="#ffe9a8"]; bd [label="build_db.py\nflights, airports, aircraft,\naircraft_models, airlines,\ncodes, indexes (6 tables)" fillcolor="#ffe9a8"]
+ ed [label="extend_db.py\n(7 more tables)" fillcolor="#ffe9a8"]; pc [label="parse_complaints.py\n-> complaints csv" fillcolor="#ffe9a8"]
+ db [label="data/flights.db\n13 tables" shape=cylinder fillcolor="#e3e8ff"]
+ k [label="knowledge.py\nnotes + examples" shape=note]; em [label="data/embeddings.json\n(built on first RAG question)" shape=note]
+ b -> dl -> bd; f -> bd; bd -> db; x -> ed; p -> pc -> ed; ed -> db
+ k -> em [label="nomic-embed-text"]
+}

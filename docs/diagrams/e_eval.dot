@@ -1,0 +1,12 @@
+digraph { graph [fontname="Helvetica" fontsize=13 pad=0.3 dpi=130]; node [fontname="Helvetica" fontsize=12 shape=box style="rounded,filled" fillcolor="#f4f6f8" color="#5b6b7b" margin="0.18,0.1"]; edge [fontname="Helvetica" fontsize=11 color="#5b6b7b"]; rankdir=LR; nodesep=0.35; ranksep=0.5
+ q [label="eval_questions.json\n52 questions + gold SQL" shape=note]
+ gold [label="gold SQL\nrun once on flights.db" ]
+ gc [label="results/gold_cache.json" shape=note]
+ ag [label="agent.ask(question, mode)\nmode = zero, few, rag" fillcolor="#ffe9a8"]
+ sr [label="same_result()\nmodel rows vs gold rows" shape=diamond fillcolor="#fff8e6"]
+ ok [label="correct" fillcolor="#c8ecd3"]; no [label="wrong" fillcolor="#f8d7d3"]
+ out [label="results/qwen3-4b_<mode>.jsonl\none line per question" shape=note]
+ sm [label="summary()\nexecution rate and accuracy\nper level (L1, L2, L3)" fillcolor="#e8f0fe"]
+ q -> ag [label="question"]; q -> gold [label="gold SQL"]; gold -> gc -> sr
+ ag -> sr [label="final rows"]; sr -> ok; sr -> no; ok -> out; no -> out; out -> sm
+}

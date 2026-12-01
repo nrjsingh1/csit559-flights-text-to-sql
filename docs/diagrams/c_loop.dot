@@ -1,0 +1,31 @@
+digraph { graph [fontname="Helvetica" fontsize=13 pad=0.3 dpi=130]; node [fontname="Helvetica" fontsize=12 shape=box style="rounded,filled" fillcolor="#f4f6f8" color="#5b6b7b" margin="0.18,0.1"]; edge [fontname="Helvetica" fontsize=11 color="#5b6b7b"]; rankdir=TB; nodesep=0.4
+ node [shape=box]
+ s [label="start of one step" shape=oval fillcolor="#e8f0fe"]
+ t [label="more than 120 s\nsince start?" shape=diamond fillcolor="#fff8e6"]
+ stop1 [label="STOP: no answer\nfinished = False" fillcolor="#f8d7d3"]
+ chat [label="ask the model: chat()\nthen parse_action(reply)"]
+ ans [label="action = answer?" shape=diamond fillcolor="#fff8e6"]
+ done [label="RETURN the answer\nfinished = True" fillcolor="#c8ecd3"]
+ run [label="run_sql(sql)"]
+ res [label="what happened?" shape=diamond fillcolor="#fff8e6"]
+ err [label="not one SELECT, or SQL error\nerrors += 1"]
+ e2 [label="'no such column/table'?" shape=diamond fillcolor="#fff8e6"]
+ h1 [label="hint = real columns\nof the tables used"]
+ h0 [label="hint = none"]
+ emp [label="result empty or a single 0"]
+ h2 [label="hint = 'filter or join probably wrong'\n+ real values (and airline codes)"]
+ ok [label="rows returned" ]
+ rep [label="same SQL as an\nearlier step?" shape=diamond fillcolor="#fff8e6"]
+ h3 [label="hint = 'do not repeat'\n+ real columns"]
+ add [label="add RESULT: / ERROR: + hint\nto the messages"]
+ lim [label="5 steps used?" shape=diamond fillcolor="#fff8e6"]
+ stop2 [label="STOP: step limit\nfinished = False" fillcolor="#f8d7d3"]
+ s -> t; t -> stop1 [label="yes"]; t -> chat [label="no"]
+ chat -> ans; ans -> done [label="yes"]; ans -> run [label="no (run_sql)"]
+ run -> res; res -> err [label="failed"]; res -> emp [label="empty"]; res -> ok [label="rows"]
+ err -> e2; e2 -> h1 [label="yes"]; e2 -> h0 [label="no"]
+ emp -> h2
+ h1 -> rep; h0 -> rep; h2 -> rep; ok -> rep
+ rep -> h3 [label="yes"]; rep -> add [label="no"]; h3 -> add
+ add -> lim; lim -> stop2 [label="yes"]; lim -> s [label="no: next step"]
+}

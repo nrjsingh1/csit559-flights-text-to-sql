@@ -1,0 +1,17 @@
+digraph { graph [fontname="Helvetica" fontsize=13 pad=0.3 dpi=130]; node [fontname="Helvetica" fontsize=12 shape=box style="rounded,filled" fillcolor="#f4f6f8" color="#5b6b7b" margin="0.18,0.1"]; edge [fontname="Helvetica" fontsize=11 color="#5b6b7b"]; rankdir=LR; nodesep=0.35; ranksep=0.5
+ node [shape=box]
+ U [label="User" fillcolor="#e8f0fe"]; A [label="app.py"]; G [label="agent.py" fillcolor="#ffe9a8"]; R [label="retrieval.py"]; O [label="Ollama\nqwen3:4b / nomic" fillcolor="#c8ecd3"]; D [label="flights.db" shape=cylinder fillcolor="#e3e8ff"]
+ U -> A [label="1 question"]
+ A -> G [label="2 ask(q, mode,\nthink, history)"]
+ G -> R [label="3 build_context(q)"]
+ R -> O [label="4 embed(q)\n(RAG only)"]
+ O -> R [label="5 vector" style=dashed]
+ R -> G [label="6 top 4 notes,\ntop 3 examples" style=dashed]
+ G -> D [label="7 get_schema()"]
+ O -> G [label="9 JSON action\n{run_sql, sql}" style=dashed constraint=false]
+ G -> O [label="8 chat(messages)" constraint=false]
+ G -> D [label="10 run_sql(sql)\nguard + 30 s limit" constraint=false color="#c0392b" fontcolor="#c0392b"]
+ D -> G [label="11 rows or error" style=dashed constraint=false color="#c0392b" fontcolor="#c0392b"]
+ G -> A [label="12 dict: answer, sql,\nrows, steps, seconds" style=dashed]
+ A -> U [label="13 sentence + SQL +\ntable + chart" style=dashed]
+}
